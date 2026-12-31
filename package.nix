@@ -16,9 +16,9 @@
   # Started instead if the firmware failed at the last start, for example U-Boot
   fallback ? null,
   # Shows the log on the screen
-  screen ? false,
+  showLog ? false,
   # For the virt machine of QEMU instead of the tablet
-  qemu ? false,
+  forQemu ? false,
   # More features of tb710fuPkg/DxeCore
   features ? [ ],
 }:
@@ -45,7 +45,7 @@ let
     "." = fetch {
       repo = "Project-Silicium/Mu-Silicium";
       rev = "30cadfb43a8c2a234117a5503ca5b5c0058116c1";
-      hash = lib.fakeHash;
+      hash = "sha256-mm9dEcpT1HhqClAWlFJZkKdm/v2eD8CObERdTnrUNAU=";
       directories = [
         "Silicon/Qualcomm/LanaiPkg"
         "Silicon/Qualcomm/QcomPkg"
@@ -56,7 +56,7 @@ let
     "Common/Mu" = fetch {
       repo = "microsoft/mu_plus";
       rev = "b85fb3793c7a7b1991ceff8257912825025866a9";
-      hash = lib.fakeHash;
+      hash = "sha256-YLrk7f8/HqEyFH5oydtKLE3mVTivxnCLh8eKBfDeCjA=";
       directories = [
         "MsCorePkg"
         "MsGraphicsPkg"
@@ -67,13 +67,13 @@ let
     "Common/Mu_OEM_Sample" = fetch {
       repo = "microsoft/mu_oem_sample";
       rev = "8de23f4ae04866a0f4aa8d009f90d232c9bf42b6";
-      hash = lib.fakeHash;
+      hash = "sha256-dJwkJokmgSBzlOrCAXj+pZ5uZlghjPm1PhPCraipt1E=";
       directories = [ "OemPkg" ];
     };
     "Mu_Basecore" = fetch {
       repo = "microsoft/mu_basecore";
       rev = "c96049e1353260dadb7477a5ab70dec868db6c65";
-      hash = lib.fakeHash;
+      hash = "sha256-LUI+B9nYQ/0gL5PXgjni0BdXVkV5/dPSjnmS8oL26VI=";
       directories = [
         "ArmPkg"
         "ArmPlatformPkg"
@@ -90,13 +90,13 @@ let
     "Mu_Basecore/BaseTools/Source/C/BrotliCompress/brotli" = fetch {
       repo = "google/brotli";
       rev = "db24a98aed38a16de78cc05ca15cdd8dc2a0d92d";
-      hash = lib.fakeHash;
+      hash = "sha256-VxovP3xdRNeGotXe7R9vSoP6TWOjK3S0yaq4TF1wj6I=";
       directories = [ "c" ];
     };
     "Mu_Basecore/MdePkg/Library/BaseFdtLib/libfdt" = fetch {
       repo = "devicetree-org/pylibfdt";
       rev = "cfff805481bdea27f900c32698171286542b8d3c";
-      hash = lib.fakeHash;
+      hash = "sha256-BGEWqddR/iUTI+PufhYOswIU86VX9bEuMo4rjD2Zabw=";
       directories = [ "libfdt" ];
     };
   };
@@ -112,16 +112,18 @@ let
       patches = [ patch ];
     };
   patchedCrates = {
-    arm-gic = patchCrate "arm-gic" "0.11.0" lib.fakeHash ./patches/arm-gic-redistributor-stride.patch;
+    arm-gic =
+      patchCrate "arm-gic" "0.11.0" "sha256-HEL6u3aEh4DBc0FQ4TnuzSDLCnesc0peq/rR7yd1xbo="
+        ./patches/arm-gic-redistributor-stride.patch;
     patina_dxe_core =
-      patchCrate "patina_dxe_core" "25.0.0" lib.fakeHash
+      patchCrate "patina_dxe_core" "25.0.0" "sha256-jLj5oRZaAx+du5cQ3A9yiJl+glKZGiVGcdXX9Rdb7FM="
         ./patches/patina_dxe_core-system-table.patch;
   };
   # For cargo --config
   cargoConfig = stdenv.mkDerivation {
     name = "tb710fu-uefi-cargo-config.toml";
     buildCommand = ''
-      sed 's|@vendor@|${crates}|' ${crates}/.cargo/config.toml > $out
+      sed 's|"cargo-vendor-dir"|"${crates}"|' ${crates}/.cargo/config.toml > $out
       cat >> $out <<'EOF'
       [patch.crates-io]
       ${lib.concatStrings (lib.mapAttrsToList (name: path: "${name}.path = \"${path}\"\n") patchedCrates)}
@@ -130,10 +132,10 @@ let
   };
 
   allFeatures =
-    (if qemu then [ "qemu" ] else [ "tablet" ]) ++ lib.optional screen "screen" ++ features;
+    (if forQemu then [ "qemu" ] else [ "tablet" ]) ++ lib.optional showLog "screen" ++ features;
 in
 stdenv.mkDerivation {
-  pname = "tb710fu-uefi" + lib.optionalString qemu "-qemu";
+  pname = "tb710fu-uefi" + lib.optionalString forQemu "-qemu";
   version = "0.1.0";
 
   src = lib.fileset.toSource {
@@ -163,6 +165,8 @@ stdenv.mkDerivation {
   # For the tools that put the firmware together
   buildInputs = [ libuuid ];
   hardeningDisable = [ "all" ];
+  # It has nothing to do with this computer
+  allowedReferences = [ ];
   dontConfigure = true;
   dontFixup = true;
   enableParallelBuilding = true;
@@ -194,7 +198,7 @@ stdenv.mkDerivation {
     export WORKSPACE=$mu CONF_PATH=$mu/Conf EDK_TOOLS_PATH=$mu/Mu_Basecore/BaseTools
     export PACKAGES_PATH=$mu:$mu/Common/Mu:$mu/Common/Mu_OEM_Sample:$mu/Mu_Basecore:$mu/Silicon/Qualcomm:$mu/Silicon/Silicium
     export PYTHONPATH=$EDK_TOOLS_PATH/Source/Python PYTHON_COMMAND=python3 CLANG_BIN=
-    patchShebangs "$EDK_TOOLS_PATH/BinWrappers/PosixLike"
+    patchShebangs "$EDK_TOOLS_PATH/BinWrappers/PosixLike" > /dev/null
     echo "The tools"
     make -s -j "$NIX_BUILD_CORES" -C "$EDK_TOOLS_PATH/Source/C" > tools.log 2>&1 || { tail -n 40 tools.log; exit 1; }
     export PATH=$EDK_TOOLS_PATH/Source/C/bin:$EDK_TOOLS_PATH/BinWrappers/PosixLike:$PATH
@@ -209,7 +213,7 @@ stdenv.mkDerivation {
     (
       cd "$mu"
       python3 "$PYTHONPATH/build/build.py" -p tb710fuPkg/tb710fu.dsc -a AARCH64 -t CLANGPDB -b DEBUG \
-        -n "$NIX_BUILD_CORES" -D "DXE_CORE_BINARY=$core" -D TB710FU_QEMU=${if qemu then "1" else "0"} \
+        -n "$NIX_BUILD_CORES" -D "DXE_CORE_BINARY=$core" -D TB710FU_QEMU=${if forQemu then "1" else "0"} \
         -D FD_BASE=$base -D FD_SIZE=$size -D FD_BLOCKS=0x300 -D MEMORY_PROTECTION=TRUE \
         -D SHIP_MODE=FALSE -D BUILDID_STRING=tb710fu
     ) > build.log 2>&1 || {
