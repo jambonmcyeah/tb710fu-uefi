@@ -1,0 +1,9 @@
+## @file
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  DEC_SPECIFICATION = 0x00010005
+  PACKAGE_NAME      = tb710fuPkg
+  PACKAGE_GUID      = C990FC2A-2438-4470-8267-4B76FCBA8EAA
+  PACKAGE_VERSION   = 1.0

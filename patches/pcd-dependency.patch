@@ -1,0 +1,17 @@
+diff --git a/Silicon/Silicium/SiliciumPkg/SiliciumPkg.dsc.inc b/Silicon/Silicium/SiliciumPkg/SiliciumPkg.dsc.inc
+index d631806a..e8a22065 100644
+--- a/Silicon/Silicium/SiliciumPkg/SiliciumPkg.dsc.inc
++++ b/Silicon/Silicium/SiliciumPkg/SiliciumPkg.dsc.inc
+@@ -393,7 +393,11 @@
+   #
+   # PCD Database
+   #
+-  MdeModulePkg/Universal/PCD/Dxe/Pcd.inf
++  MdeModulePkg/Universal/PCD/Dxe/Pcd.inf {
++    <LibraryClasses>
++      # Without this the driver waits for its own protocol
++      PcdLib|MdePkg/Library/BasePcdLibNull/BasePcdLibNull.inf
++  }
+ 
+   #
+   # Processor Core Services

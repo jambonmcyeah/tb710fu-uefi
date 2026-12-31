@@ -1,0 +1,46 @@
+[package]
+name = "tb710fu_dxe_core"
+description = "The DXE core of the Lenovo Xiaoxin Pad Pro GT (TB710FU), based on Patina"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "tb710fu_dxe_core"
+test = false
+
+[dependencies]
+# Only to choose a feature, see patches
+arm-gic = "0.11"
+dxe_arm_smmu.workspace = true
+dxe_buttons.workspace = true
+dxe_disk = { workspace = true, optional = true }
+dxe_dt_cpus.workspace = true
+dxe_framebuffer.workspace = true
+dxe_qcom_spmi.workspace = true
+dxe_ramoops.workspace = true
+dxe_support.workspace = true
+dxe_ufs.workspace = true
+log.workspace = true
+patina.workspace = true
+patina_adv_logger = "25"
+patina_dxe_core = { version = "25", features = ["compatibility_mode_allowed"] }
+patina_ffs_extractors = "25"
+patina_stacktrace = "25"
+virtio-drivers = { version = "0.14", default-features = false, features = ["alloc"], optional = true }
+
+[features]
+# Everything that differs from QEMU's virt machine
+tablet = ["arm-gic/redistributor-stride-256k"]
+# Shows the log on the screen
+screen = ["dxe_ramoops/screen"]
+# Fails on purpose, to test what happens then
+crash = []
+# Overwrites a disk to test the storage driver, only in QEMU
+write-test = ["qemu"]
+# For tests in QEMU's virt machine instead
+qemu = ["dep:dxe_disk", "dep:virtio-drivers"]

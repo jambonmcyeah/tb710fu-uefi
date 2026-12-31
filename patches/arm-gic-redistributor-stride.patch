@@ -1,0 +1,21 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -52,6 +52,7 @@
+ ]
+ 
+ [features]
++redistributor-stride-256k = []
+ el2 = ["arm-sysregs/el2"]
+ el3 = [
+     "el2",
+--- a/src/gicv3/redistributor.rs
++++ b/src/gicv3/redistributor.rs
+@@ -53,6 +53,8 @@
+     let arch_rev = field_shared!(gicr, pidr2).read().arch_rev();
+ 
+     match (arch_rev, vlpis) {
++        // The distance is not discoverable. Qualcomm uses the one of GICv4.
++        (3, false) if cfg!(feature = "redistributor-stride-256k") => Ok(2),
+         (3, false) => Ok(1),
+         (4, true) => Ok(2),
+         _ => Err(GicError::InvalidRedistributorFrameLayout),

@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+import socket,sys,time
+s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.settimeout(3)
+for l in sys.stdin: s.sendall(l.encode()); time.sleep(.5)
+try:
+    while (d:=s.recv(65536)): sys.stdout.write(d.decode('utf8','replace'))
+except OSError: pass

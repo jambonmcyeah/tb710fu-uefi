@@ -1,0 +1,17 @@
+Give the DXE core's loaded image the real system table
+
+EfiSystemTable only holds a pointer to the table. The loaded image protocol of
+the core pointed to it instead of the table, so anything that uses the system
+table from there reads something else.
+
+--- a/src/pi_dispatcher/image.rs
++++ b/src/pi_dispatcher/image.rs
+@@ -528,7 +528,7 @@
+             .expect("Did not find MemoryAllocationModule Hob for DxeCore. Use patina::guid::DXE_CORE_ID as FFS GUID.");
+ 
+         let mut image_info = empty_image_info();
+-        image_info.system_table = core::ptr::from_mut(system_table).cast::<efi::SystemTable>();
++        image_info.system_table = system_table.as_mut_ptr();
+         image_info.image_base = dxe_core_hob.alloc_descriptor.memory_base_address as *mut c_void;
+         image_info.image_size = dxe_core_hob.alloc_descriptor.memory_length;
+ 

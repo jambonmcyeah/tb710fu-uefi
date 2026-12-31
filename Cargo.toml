@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["tb710fuPkg/DxeCore"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "BSD-2-Clause-Patent"
+repository = "https://github.com/jambonmcyeah/tb710fu-uefi"
+publish = false
+
+[workspace.dependencies]
+log = { version = "0.4", default-features = false }
+patina = { version = "25", features = ["alloc"] }
+
+dxe_arm_smmu = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+dxe_buttons = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+dxe_disk = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+dxe_dt_cpus = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+dxe_framebuffer = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+dxe_qcom_spmi = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+dxe_ramoops = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+dxe_support = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+dxe_ufs = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "warn"
