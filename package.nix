@@ -17,10 +17,17 @@
   fallback ? null,
   # Shows the log on the screen
   showLog ? false,
-  # For the virt machine of QEMU instead of the tablet
-  forQemu ? false,
-  # More features of tb710fuPkg/DxeCore
-  features ? [ ],
+  # The board package, the names of its platform, and its folder with the DXE core.
+  # emulator/default.nix has other ones.
+  board ? {
+    pname = "tb710fu-uefi";
+    platform = "tb710fuPkg/tb710fu.dsc";
+    core = "tb710fuPkg/DxeCore";
+    lockFile = ./Cargo.lock;
+    packages = [ ./tb710fuPkg ];
+  },
+  # Features of the DXE core
+  features ? lib.optional showLog "screen",
 }:
 let
   toolchain = callPackage ./rust.nix { };
@@ -102,7 +109,7 @@ let
   };
 
   crates = rustPlatform.importCargoLock {
-    lockFile = ./Cargo.lock;
+    inherit (board) lockFile;
     allowBuiltinFetchGit = true;
   };
   patchCrate =
@@ -115,6 +122,9 @@ let
     arm-gic =
       patchCrate "arm-gic" "0.11.0" "sha256-HEL6u3aEh4DBc0FQ4TnuzSDLCnesc0peq/rR7yd1xbo="
         ./patches/arm-gic-redistributor-stride.patch;
+    compile-time-macros =
+      patchCrate "compile-time-macros" "0.4.0" "sha256-3ksF/MeZTktMjotHw6aUWjLP5sco4gPusUsAvbAWeBE="
+        ./patches/compile-time-macros-source-date-epoch.patch;
     patina_dxe_core =
       patchCrate "patina_dxe_core" "25.0.0" "sha256-jLj5oRZaAx+du5cQ3A9yiJl+glKZGiVGcdXX9Rdb7FM="
         ./patches/patina_dxe_core-system-table.patch;
@@ -130,22 +140,21 @@ let
       EOF
     '';
   };
-
-  allFeatures =
-    (if forQemu then [ "qemu" ] else [ "tablet" ]) ++ lib.optional showLog "screen" ++ features;
 in
 stdenv.mkDerivation {
-  pname = "tb710fu-uefi" + lib.optionalString forQemu "-qemu";
+  inherit (board) pname;
   version = "0.1.0";
 
   src = lib.fileset.toSource {
     root = ./.;
-    fileset = lib.fileset.unions [
-      ./.cargo
-      ./Cargo.lock
-      ./Cargo.toml
-      ./tb710fuPkg
-    ];
+    fileset = lib.fileset.unions (
+      [
+        ./.cargo
+        ./Cargo.lock
+        ./Cargo.toml
+      ]
+      ++ board.packages
+    );
   };
 
   nativeBuildInputs = [
@@ -177,12 +186,12 @@ stdenv.mkDerivation {
     echo "The DXE core"
     export CARGO_HOME=$PWD/cargo
     (
-      cd tb710fuPkg/DxeCore
+      cd ${board.core}
       cargo build --locked --offline --release --config ${cargoConfig} -j "$NIX_BUILD_CORES" \
         --target aarch64-unknown-uefi --target-dir "$NIX_BUILD_TOP/target" \
-        --features ${lib.concatStringsSep "," allFeatures}
+        --features "${lib.concatStringsSep "," features}"
     )
-    core=$NIX_BUILD_TOP/target/aarch64-unknown-uefi/release/tb710fu_dxe_core.efi
+    core=$(echo "$NIX_BUILD_TOP"/target/aarch64-unknown-uefi/release/*_dxe_core.efi)
 
     mu=$NIX_BUILD_TOP/mu
     ${lib.concatStrings (
@@ -193,10 +202,12 @@ stdenv.mkDerivation {
       '') sources
     )}
     patch -d "$mu" -p1 < ${./patches/pcd-dependency.patch}
-    cp -r tb710fuPkg "$mu/"
+    cp -r ${toString (map (path: lib.path.removePrefix ./. path) board.packages)} "$mu/"
 
     export WORKSPACE=$mu CONF_PATH=$mu/Conf EDK_TOOLS_PATH=$mu/Mu_Basecore/BaseTools
     export PACKAGES_PATH=$mu:$mu/Common/Mu:$mu/Common/Mu_OEM_Sample:$mu/Mu_Basecore:$mu/Silicon/Qualcomm:$mu/Silicon/Silicium
+    # The order of sets ends up in the firmware
+    export PYTHONHASHSEED=0
     export PYTHONPATH=$EDK_TOOLS_PATH/Source/Python PYTHON_COMMAND=python3 CLANG_BIN=
     patchShebangs "$EDK_TOOLS_PATH/BinWrappers/PosixLike" > /dev/null
     echo "The tools"
@@ -212,8 +223,8 @@ stdenv.mkDerivation {
     size=0x300000
     (
       cd "$mu"
-      python3 "$PYTHONPATH/build/build.py" -p tb710fuPkg/tb710fu.dsc -a AARCH64 -t CLANGPDB -b DEBUG \
-        -n "$NIX_BUILD_CORES" -D "DXE_CORE_BINARY=$core" -D TB710FU_QEMU=${if forQemu then "1" else "0"} \
+      python3 "$PYTHONPATH/build/build.py" -p ${board.platform} -a AARCH64 -t CLANGPDB -b DEBUG \
+        -n "$NIX_BUILD_CORES" -D "DXE_CORE_BINARY=$core" \
         -D FD_BASE=$base -D FD_SIZE=$size -D FD_BLOCKS=0x300 -D MEMORY_PROTECTION=TRUE \
         -D SHIP_MODE=FALSE -D BUILDID_STRING=tb710fu
     ) > build.log 2>&1 || {
@@ -226,7 +237,7 @@ stdenv.mkDerivation {
     clang --target=aarch64-none-elf ${lib.optionalString (fallback != null) "-DFALLBACK=0x400000"} \
       -c tb710fuPkg/BootShim/BootShim.S -o shim.o
     llvm-objcopy -O binary -j .text shim.o firmware.bin
-    cat "$mu/Build/tb710fuPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd" >> firmware.bin
+    cat "$mu/Build/firmware/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd" >> firmware.bin
     ${lib.optionalString (fallback != null) ''
       truncate -s 4M firmware.bin
       cat ${fallback} >> firmware.bin

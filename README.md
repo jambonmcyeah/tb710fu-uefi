@@ -38,18 +38,26 @@ as `/sys/fs/pstore/pmsg-ramoops-0`, if its devicetree has the same zones there: 
 record of 256 KiB, a console of 256 KiB, 512 KiB for pmsg, and 64 bytes of error
 correction. The log of the Linux before is `console-ramoops-0`.
 
+## What is where
+
+* `tb710fuPkg`: the firmware for the tablet. `DxeCore/src/lib.rs` has what does not
+  depend on the hardware, `tablet.rs` has the rest.
+* `emulator`: a second board package that runs the same firmware in QEMU's virt
+  machine, and scripts for tests. Nothing of it gets into the firmware of the tablet.
+* `patches`: for Patina, `arm-gic`, `compile-time-macros` and Mu-Silicium.
+
 ## Test
 
 In `nix develop`, with a kernel for arm64:
 
-    tools/disk.sh Image
-    tools/qemu.sh $(nix build .#qemu --print-out-paths)/firmware.bin 30
+    emulator/disk.sh Image
+    emulator/qemu.sh $(nix build .#qemu --print-out-paths)/firmware.bin 30
     tools/check.sh
 
-The logs and a picture of the screen are in `test/out` then. `UFS=1` uses a UFS disk,
-and `POWER=16` presses the power button after 16 seconds. `.#qemu-write-test`
-overwrites the end of the second disk with `UFS=1` and checks it, and `.#qemu-crash` fails on
-purpose, to start the second payload.
+The logs and a picture of the screen are in `emulator/test/out` then. `UFS=1` uses a
+UFS disk, and `POWER=16` presses the power button after 16 seconds.
+`.#qemu-write-test` overwrites the end of the second disk with `UFS=1` and checks it,
+and `.#qemu-crash` fails on purpose, to start the second payload.
 
 ## Origin
 

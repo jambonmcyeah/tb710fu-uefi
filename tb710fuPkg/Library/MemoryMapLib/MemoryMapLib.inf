@@ -17,3 +17,4 @@
   ArmPkg/ArmPkg.dec
   MdePkg/MdePkg.dec
   SiliciumPkg/SiliciumPkg.dec
+  tb710fuPkg/tb710fuPkg.dec

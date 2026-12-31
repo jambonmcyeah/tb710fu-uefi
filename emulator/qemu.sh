@@ -3,7 +3,7 @@
 # disk.sh, then writes the logs and the picture of the screen to OUT
 set -u
 tools=$(cd "$(dirname "$0")" && pwd)
-test=$tools/../test
+test=$tools/test
 firmware=$1
 seconds=${2:-30}
 shift $(($# > 1 ? 2 : 1))

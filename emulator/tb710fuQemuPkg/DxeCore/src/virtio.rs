@@ -1,4 +1,4 @@
-//! The disk of QEMU's virt machine, for tests.
+//! The disk of QEMU's virt machine.
 //!
 //! SPDX-License-Identifier: BSD-2-Clause-Patent
 

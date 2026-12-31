@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # disk.sh <kernel> [initrd]: makes the disks and the devicetrees for qemu.sh in test/
 # CMDLINE, MENU (seconds), DEFAULT and ENTRY (names of the entry) change what the menu starts
-set -euo pipefail; kernel=$(realpath "$1"); initrd=${2:+$(realpath "$2")}; t=$(dirname "$0")/../test; mkdir -p "$t"; cd "$t"
+set -euo pipefail; kernel=$(realpath "$1"); initrd=${2:+$(realpath "$2")}; t=$(dirname "$0")/test; mkdir -p "$t"; cd "$t"
 qemu-system-aarch64 -M virt,gic-version=3,highmem-ecam=off,memory-backend=ram,dumpdtb=base.dtb -cpu cortex-a76 -smp 4 -m 44G -object memory-backend-ram,id=ram,size=44G,reserve=off -display none >/dev/null 2>&1
 dtc -q -I dtb -O dts base.dtb > base.dts
 cat base.dts - > os.dts <<'D'

@@ -15,7 +15,6 @@ patina = { version = "25", features = ["alloc"] }
 
 dxe_arm_smmu = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
 dxe_buttons = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
-dxe_disk = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
 dxe_dt_cpus = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
 dxe_framebuffer = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
 dxe_qcom_spmi = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }

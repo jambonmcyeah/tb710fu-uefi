@@ -1,11 +1,5 @@
 /** @file
-  TB710FU 配置映射（Configuration Map）。
-
-  说明：
-    - NumCpus / NumActiveCores 取 6：同机 Linux 记录与 pinned DTSI 都表明
-      SM8650Q-AB 在本板屏蔽了 0x100/0x200 两个物理簇，实际 6 核；
-    - UsbFnIoRevNum、UfsSmmuConfigForOtherBootDev 与 SM8650 参考保持一致；
-    - PwrBtnShutdownFlag / EnableShell 等保持开发固件默认（不静默改用户状态）。
+  Settings that drivers for Qualcomm chips ask for. This SM8650Q has 6 cores.
 
   SPDX-License-Identifier: BSD-2-Clause-Patent
 **/

@@ -1,0 +1,40 @@
+[package]
+name = "tb710fu_qemu_dxe_core"
+description = "The firmware of the TB710FU for QEMU's virt machine"
+version = "0.1.0"
+edition = "2024"
+license = "BSD-2-Clause-Patent"
+publish = false
+
+# Apart from the firmware of the tablet, which does not need any of this
+[workspace]
+
+[lints.clippy]
+undocumented_unsafe_blocks = "warn"
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+
+[[bin]]
+name = "tb710fu_qemu_dxe_core"
+test = false
+
+[dependencies]
+dxe_buttons = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+dxe_disk = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+dxe_support = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+dxe_ufs = { git = "https://github.com/jambonmcyeah/patina-mobile-drivers" }
+log = { version = "0.4", default-features = false }
+patina = { version = "25", features = ["alloc"] }
+patina_dxe_core = "25"
+tb710fu_dxe_core = { path = "../../../tb710fuPkg/DxeCore", default-features = false }
+virtio-drivers = { version = "0.14", default-features = false, features = ["alloc"] }
+
+[features]
+# Fails on purpose, to test what happens then
+crash = []
+# Shows the log on the screen
+screen = ["tb710fu_dxe_core/screen"]
+# Overwrites the second disk to test the storage driver
+write-test = []

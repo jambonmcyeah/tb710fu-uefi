@@ -1,0 +1,21 @@
+Take the time from SOURCE_DATE_EPOCH, for builds that can be repeated
+
+Patina uses the time as the seed of a hash.
+
+--- a/src/time.rs
++++ b/src/time.rs
+@@ -4,7 +4,13 @@
+ use syn::{parse::Parse, Ident, Token};
+ use time03::{OffsetDateTime, UtcOffset};
+ 
+-static COMPILE_TIME: LazyLock<OffsetDateTime> = LazyLock::new(OffsetDateTime::now_utc);
++static COMPILE_TIME: LazyLock<OffsetDateTime> = LazyLock::new(|| {
++  std::env::var("SOURCE_DATE_EPOCH")
++    .ok()
++    .and_then(|time| time.parse().ok())
++    .and_then(|time| OffsetDateTime::from_unix_timestamp(time).ok())
++    .unwrap_or_else(OffsetDateTime::now_utc)
++});
+ 
+ pub fn utc() -> OffsetDateTime {
+   *COMPILE_TIME

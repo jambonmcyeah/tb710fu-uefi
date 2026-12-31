@@ -8,6 +8,7 @@
 use alloc::boxed::Box;
 use core::{
     ffi::c_void,
+    marker::PhantomData,
     ptr,
     sync::atomic::{AtomicPtr, Ordering},
 };
@@ -32,7 +33,7 @@ use patina::{
     uefi::event::EXIT_BOOT_SERVICES_EVENT_GROUP_GUID,
 };
 
-use crate::platform;
+use crate::Hardware;
 
 /// As in `BootShim.S`, behind the log.
 const MARKER: usize = 0xac38_0000 + 16 + 160_000;
@@ -84,7 +85,7 @@ fn boot_loader_runs(protocols: &ProtocolServices) -> bool {
     protocols.locate_handles_for::<loaded_image::Protocol>().is_ok_and(|images| images.iter().any(is_from_disk))
 }
 
-extern "efiapi" fn before_reset(kind: u32, status: Status, _size: usize, _data: *mut c_void) {
+extern "efiapi" fn before_reset<H: Hardware>(kind: u32, status: Status, _size: usize, _data: *mut c_void) {
     // SAFETY: Set to something that stays, before this was registered.
     let Some(protocols) = (unsafe { PROTOCOLS.load(Ordering::Acquire).as_ref() }) else { return };
     // The watchdog timer restarts the tablet with an error
@@ -96,22 +97,25 @@ extern "efiapi" fn before_reset(kind: u32, status: Status, _size: usize, _data: 
     } else if kind == RESET_SHUTDOWN {
         // It found nothing, but the second payload might
         log::error!("Nothing to start");
-        psci::reset(platform::PSCI);
+        psci::reset(H::PSCI);
     }
 }
 
 /// Removes the marker when a boot loader restarts the tablet or turns it off,
 /// for example because someone chose that in its menu. Restarts the tablet
 /// instead of turning it off when there is nothing to start.
-#[derive(Default)]
-pub struct RestartRequested;
+pub struct RestartRequested<H>(PhantomData<H>);
 
 #[component]
-impl RestartRequested {
+impl<H: Hardware> RestartRequested<H> {
+    pub fn new() -> Self {
+        Self(PhantomData)
+    }
+
     fn entry_point(self, resets: Protocol<ResetNotification>, protocols: Service<ProtocolServices>) -> Result<()> {
         PROTOCOLS.store(Box::leak(Box::new(protocols)), Ordering::Release);
         let resets = resets.resolve().ok_or(EfiError::NotFound)?;
         // SAFETY: This is the installed protocol, and the function stays.
-        EfiError::status_to_result(unsafe { (resets.register)(ptr::from_ref(resets), before_reset) })
+        EfiError::status_to_result(unsafe { (resets.register)(ptr::from_ref(resets), before_reset::<H>) })
     }
 }

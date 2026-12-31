@@ -115,8 +115,6 @@ dependencies = [
 [[package]]
 name = "compile-time-macros"
 version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c5319cbb7d6ce9f683e79149506f5786db2b785c8d2818987bbd38a751fc478"
 dependencies = [
  "macro-string",
  "proc-macro2",
@@ -225,17 +223,6 @@ dependencies = [
  "dxe_support",
  "log",
  "patina",
-]
-
-[[package]]
-name = "enumn"
-version = "0.1.14"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2f9ed6b3789237c8a0c1c505af1c7eb2c560df6186f01b098c3a1064ea532f38"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -723,7 +710,6 @@ dependencies = [
  "arm-gic",
  "dxe_arm_smmu",
  "dxe_buttons",
- "dxe_disk",
  "dxe_dt_cpus",
  "dxe_framebuffer",
  "dxe_qcom_spmi",
@@ -736,7 +722,6 @@ dependencies = [
  "patina_dxe_core",
  "patina_ffs_extractors",
  "patina_stacktrace",
- "virtio-drivers",
 ]
 
 [[package]]
@@ -812,20 +797,6 @@ name = "uuid"
 version = "1.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
-
-[[package]]
-name = "virtio-drivers"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "db1d95767f153e30f57f4aec298a7edca866c45bfadea623e6c8c8c48c355b60"
-dependencies = [
- "bitflags",
- "enumn",
- "log",
- "safe-mmio",
- "thiserror",
- "zerocopy",
-]
 
 [[package]]
 name = "zerocopy"

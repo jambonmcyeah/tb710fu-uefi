@@ -1,4 +1,4 @@
-//! The hardware of QEMU's virt machine, for tests.
+//! The hardware of QEMU's virt machine.
 //!
 //! SPDX-License-Identifier: BSD-2-Clause-Patent
 
@@ -11,25 +11,47 @@ use dxe_support::{
 };
 use dxe_ufs::{Link, Platform};
 use patina::error::{EfiError, Result};
+use patina_dxe_core::{Add, Component};
+use tb710fu_firmware::Hardware;
 
-pub const GIC_DISTRIBUTOR: u64 = 0x0800_0000;
-pub const GIC_REDISTRIBUTORS: u64 = 0x080a_0000;
-pub const PSCI: Conduit = Conduit::Hvc;
+use crate::virtio::VirtioDisks;
+
+/// The virt machine.
+pub struct Virt;
+
+impl Hardware for Virt {
+    const GIC_DISTRIBUTOR: u64 = 0x0800_0000;
+    const GIC_REDISTRIBUTORS: u64 = 0x080a_0000;
+    const PSCI: Conduit = Conduit::Hvc;
+
+    type Buttons = PowerButton;
+
+    fn buttons() -> Result<PowerButton> {
+        Ok(PowerButton)
+    }
+
+    type Storage = Storage;
+    const STORAGE: Storage = Storage;
+
+    fn more_components(add: &mut Add<Component>) {
+        if cfg!(feature = "crash") {
+            panic!("on purpose");
+        }
+
+        add.component(VirtioDisks);
+        #[cfg(feature = "write-test")]
+        add.component(crate::write_test::WriteTest);
+    }
+}
 
 /// The data register of the GPIO controller for only pin 3, which is the power
 /// button. `system_powerdown` in the monitor of QEMU presses it.
 const POWER: *const u32 = (0x0903_0000 + (1 << 3 << 2)) as *const u32;
 
 /// The power button.
-pub struct Buttons;
+pub struct PowerButton;
 
-impl Buttons {
-    pub fn new() -> Result<Self> {
-        Ok(Self)
-    }
-}
-
-impl Source for Buttons {
+impl Source for PowerButton {
     const KEYS: &'static [InputKey] = &[ENTER];
 
     fn read(&mut self) -> Result<u32> {

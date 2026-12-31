@@ -8,10 +8,26 @@ use dxe_qcom_spmi::{Arbiter, Config};
 use dxe_support::{psci::Conduit, registers::Mmio};
 use dxe_ufs::Platform;
 use patina::error::{EfiError, Result};
+use tb710fu_firmware::Hardware;
 
-pub const GIC_DISTRIBUTOR: u64 = 0x1710_0000;
-pub const GIC_REDISTRIBUTORS: u64 = 0x1718_0000;
-pub const PSCI: Conduit = Conduit::Smc;
+/// The tablet itself.
+pub struct Tablet;
+
+impl Hardware for Tablet {
+    const GIC_DISTRIBUTOR: u64 = 0x1710_0000;
+    const GIC_REDISTRIBUTORS: u64 = 0x1718_0000;
+    const PSCI: Conduit = Conduit::Smc;
+
+    type Buttons = Buttons;
+
+    fn buttons() -> Result<Buttons> {
+        // SAFETY: This is the arbiter of the chip, and only used here.
+        unsafe { Arbiter::new(&SPMI) }.map(Buttons)
+    }
+
+    type Storage = Storage;
+    const STORAGE: Storage = Storage;
+}
 
 const SPMI: Config = Config { core: 0x0c40_0000, owners: 0x0c42_d000, observers: 0x0c44_0000, environment: 0 };
 
@@ -29,13 +45,6 @@ const GPIO_STATUS_HIGH: u8 = 1 << 0;
 
 /// The buttons at the edge.
 pub struct Buttons(Arbiter);
-
-impl Buttons {
-    pub fn new() -> Result<Self> {
-        // SAFETY: This is the arbiter of the chip, and only used here.
-        unsafe { Arbiter::new(&SPMI) }.map(Self)
-    }
-}
 
 impl Source for Buttons {
     const KEYS: &'static [InputKey] = &[ENTER, UP, DOWN];
