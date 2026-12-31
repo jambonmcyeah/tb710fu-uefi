@@ -192,6 +192,14 @@ stdenv.mkDerivation {
         --features "${lib.concatStringsSep "," features}"
     )
     core=$(echo "$NIX_BUILD_TOP"/target/aarch64-unknown-uefi/release/*_dxe_core.efi)
+    # The identifier of the file with the debug information, which is different each time
+    python3 - "$core" <<'EOF'
+    import re, sys
+    data = open(sys.argv[1], "rb").read()
+    data, count = re.subn(rb"RSDS.{8}LLD PDB\.", b"RSDS" + bytes(8) + b"LLD PDB.", data, flags=re.DOTALL)
+    assert count == 1
+    open(sys.argv[1], "wb").write(data)
+    EOF
 
     mu=$NIX_BUILD_TOP/mu
     ${lib.concatStrings (
